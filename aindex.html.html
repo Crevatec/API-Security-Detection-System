@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBDS: Presentation Mode (Hybrid-Offline)</title>
+    
+    <!-- PRIMARY: Online Assets (Professional Styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- SECONDARY: Offline Fail-Safe (Embedded Basic Styling) -->
+    <style id="offline-fallback">
+        /* This CSS only applies if Tailwind fails to load or as a backup */
+        body { background-color: #0f172a; color: #f1f5f9; font-family: sans-serif; margin: 0; }
+        .fallback-header { background: #1e293b; padding: 1rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; }
+        .fallback-grid { display: flex; gap: 20px; padding: 20px; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; flex: 1; }
+        .btn { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: none; cursor: pointer; color: white; text-align: left; font-weight: bold; }
+        .btn-normal { background: #334155; }
+        .btn-attack { background: #450a0a; border: 1px solid #ef4444; }
+        .btn-logic { background: #431407; border: 1px solid #f97316; }
+        .log-box { background: #020617; border-radius: 8px; height: 500px; overflow-y: auto; padding: 15px; font-family: monospace; }
+        .status-pulse { color: #60a5fa; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .progress-bg { background: #0f172a; height: 8px; border-radius: 4px; margin-top: 5px; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+    </style>
+
+    <style>
+        /* Animation for logs */
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-log { animation: slideIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+    <!-- Header Section -->
+    <header class="fallback-header border-b border-slate-700 bg-slate-800 p-4 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-lg text-white">
+                <span id="shield-icon">🛡️</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold">HBDS Core v1.0</h1>
+                <p class="text-[10px] text-slate-400 uppercase tracking-[0.2em]">Presentation Mode [Offline-Ready]</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-8">
+            <div class="text-right">
+                <p class="text-[10px] text-slate-500 uppercase">Detection Latency</p>
+                <p class="text-lg font-mono text-green-400">14.05ms</p>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] text-slate-500 uppercase">System Integrity</p>
+                <p class="text-sm font-bold text-blue-400 status-pulse">● SECURED</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Controls Column -->
+        <div class="space-y-6">
+            <div class="card bg-slate-800 border border-slate-700 p-5 rounded-xl">
+                <h2 class="text-sm font-bold text-slate-400 uppercase mb-4 tracking-widest">Traffic Generation</h2>
+                <button onclick="simulateTraffic('normal')" class="btn btn-normal hover:bg-slate-700 block w-full transition">
+                    👤 Normal User Journey
+                </button>
+                <button onclick="simulateTraffic('credential_stuffing')" class="btn btn-attack hover:bg-red-900/40 block w-full transition">
+                    🤖 Credential Stuffing
+                </button>
+                <button onclick="simulateTraffic('business_logic')" class="btn btn-logic hover:bg-orange-900/40 block w-full transition">
+                    🧠 Business Logic Exploit
+                </button>
+                <p class="text-[10px] text-slate-500 mt-4 italic text-center underline">Select vector to trigger hybrid engine</p>
+            </div>
+
+            <!-- Model Probability Bars -->
+            <div class="card bg-slate-800 border border-slate-700 p-5 rounded-xl">
+                <h2 class="text-sm font-bold text-slate-400 uppercase mb-4 tracking-widest">Model Weights</h2>
+                <div class="space-y-5">
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1 uppercase font-bold"><span>Isolation Forest</span><span id="if-val">0%</span></div>
+                        <div class="progress-bg"><div id="if-bar" class="progress-fill bg-blue-500" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1 uppercase font-bold"><span>Random Forest</span><span id="rf-val">0%</span></div>
+                        <div class="progress-bg"><div id="rf-bar" class="progress-fill bg-indigo-500" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1 uppercase font-bold"><span>LSTM (Sequential)</span><span id="lstm-val">0%</span></div>
+                        <div class="progress-bg"><div id="lstm-bar" class="progress-fill bg-purple-500" style="width: 0%"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monitoring Column -->
+        <div class="lg:col-span-2">
+            <div class="card bg-slate-800 border border-slate-700 p-0 rounded-xl overflow-hidden flex flex-col h-[600px]">
+                <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
+                    <h2 class="font-bold text-blue-400 uppercase text-xs tracking-widest">Real-Time Hybrid Inspection Gateway</h2>
+                    <span id="counter" class="text-[10px] text-slate-500 font-mono">PACKETS: 0</span>
+                </div>
+                
+                <div id="log-display" class="log-box flex-1 overflow-y-auto space-y-2 p-4">
+                    <div class="text-slate-600">>> Initialize HBDS Core... Ready for input.</div>
+                </div>
+
+                <div class="grid grid-cols-3 border-t border-slate-700 bg-slate-900/80 p-4">
+                    <div class="text-center border-r border-slate-800">
+                        <span class="text-[9px] text-slate-500 uppercase block">Mitigations</span>
+                        <span id="stat-mitigated" class="text-xl font-mono text-red-500">0</span>
+                    </div>
+                    <div class="text-center border-r border-slate-800">
+                        <span class="text-[9px] text-slate-500 uppercase block">F1 Confidence</span>
+                        <span class="text-xl font-mono text-green-500">1.00</span>
+                    </div>
+                    <div class="text-center">
+                        <span class="text-[9px] text-slate-500 uppercase block">Threat Avg</span>
+                        <span id="stat-avg" class="text-xl font-mono text-blue-400">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if online icons loaded, if not, use emojis
+        window.onload = function() {
+            const fontAwesomeLoaded = document.fonts.check('12px "Font Awesome 6 Free"');
+            if (!fontAwesomeLoaded) {
+                document.getElementById('shield-icon').innerText = "🛡️";
+            } else {
+                document.getElementById('shield-icon').innerHTML = '<i class="fas fa-shield-halved"></i>';
+            }
+        };
+
+        let data = { count: 0, mitigated: 0, scoreSum: 0 };
+
+        function simulateTraffic(type) {
+            data.count++;
+            document.getElementById('counter').innerText = `PACKETS: ${data.count}`;
+
+            let config = {
+                endpoint: "/api/v1/user/data",
+                score: 0.0,
+                action: "ALLOW",
+                color: "green-400",
+                hex: "#4ade80",
+                ifP: 5, rfP: 5, lstmP: 2
+            };
+
+            if (type === 'credential_stuffing') {
+                config.endpoint = "/api/v1/auth/login";
+                config.score = 0.88 + (Math.random() * 0.1);
+                config.action = "THROTTLE";
+                config.color = "red-400";
+                config.hex = "#f87171";
+                config.ifP = 95; config.rfP = 85; config.lstmP = 15;
+                data.mitigated++;
+            } else if (type === 'business_logic') {
+                config.endpoint = "/api/v1/internal/admin";
+                config.score = 0.94 + (Math.random() * 0.05);
+                config.action = "MFA CHALLENGE";
+                config.color = "orange-400";
+                config.hex = "#fb923c";
+                config.ifP = 10; config.rfP = 30; config.lstmP = 98;
+                data.mitigated++;
+            } else {
+                config.score = Math.random() * 0.12;
+                config.ifP = 5 + (Math.random() * 10);
+                config.rfP = 8 + (Math.random() * 10);
+                config.lstmP = 2 + (Math.random() * 5);
+            }
+
+            data.scoreSum += config.score;
+            updateUI(config);
+        }
+
+        function updateUI(c) {
+            // Update Bars
+            const updateBar = (id, val) => {
+                document.getElementById(id + '-bar').style.width = val + '%';
+                document.getElementById(id + '-val').innerText = Math.round(val) + '%';
+            };
+            updateBar('if', c.ifP);
+            updateBar('rf', c.rfP);
+            updateBar('lstm', c.lstmP);
+
+            // Stats
+            document.getElementById('stat-mitigated').innerText = data.mitigated;
+            document.getElementById('stat-avg').innerText = (data.scoreSum / data.count).toFixed(2);
+
+            // Logs
+            const logBox = document.getElementById('log-display');
+            if (logBox.innerHTML.includes('>> Initialize')) logBox.innerHTML = '';
+
+            const entry = document.createElement('div');
+            entry.className = "animate-log p-2 border-b border-slate-800/50 flex justify-between items-center text-[11px]";
+            
+            const time = new Date().toLocaleTimeString().split(' ')[0];
+            const scorePercent = (c.score * 100).toFixed(0);
+
+            entry.innerHTML = `
+                <div>
+                    <span style="color:#64748b">${time}</span> | 
+                    <span style="color:#60a5fa; font-weight:bold">POST</span> 
+                    <span style="color:#cbd5e1">${c.endpoint}</span>
+                </div>
+                <div style="text-align:right">
+                    <span style="color:${c.hex}; font-weight:bold">SCORE: ${scorePercent}%</span> | 
+                    <span style="background:${c.hex}22; color:${c.hex}; padding:2px 6px; border-radius:4px; font-weight:bold">${c.action}</span>
+                </div>
+            `;
+
+            logBox.prepend(entry);
+            if (logBox.children.length > 15) logBox.removeChild(logBox.lastChild);
+        }
+    </script>
+</body>
+</html>

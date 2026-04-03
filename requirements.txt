@@ -1,0 +1,20 @@
+# Data Handling
+numpy
+pandas
+
+# Traditional AI (Scikit-Learn)
+scikit-learn
+joblib
+
+# Neural Networks (TensorFlow - Only if your PC supports it)
+# If you only use Colab for Neural, you can comment this out
+# tensorflow
+
+# Visualization for Thesis
+matplotlib
+seaborn
+
+# API & Dashboard (Coming next)
+flask
+flask-cors
+requests
